@@ -332,10 +332,12 @@ function shortArgs(args) {
 
 function summarise(detail) {
   if (detail == null) return "";
-  if (Array.isArray(detail)) return detail.slice(0, 6).join(", ");
+  const flat = (v) =>
+    v && typeof v === "object" ? JSON.stringify(v).slice(0, 80) : String(v).slice(0, 80);
+  if (Array.isArray(detail)) return detail.slice(0, 6).map(flat).join(", ");
   if (typeof detail === "object") {
     const keys = Object.keys(detail).slice(0, 6);
-    return keys.map((k) => `${k}: ${String(detail[k]).slice(0, 60)}`).join(" | ");
+    return keys.map((k) => `${k}: ${flat(detail[k])}`).join(" | ");
   }
   return String(detail).slice(0, 200);
 }

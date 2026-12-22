@@ -181,7 +181,7 @@
     </div>
 
     <script type="module">
-      import { VivaRuntime } from "./runtime.js";
+      import { VivaRuntime } from "./runtime.js?v=3";
 
       const $ = (id) => document.getElementById(id);
       const rt = new VivaRuntime();
@@ -249,7 +249,7 @@
         }
         $("submitBtn").disabled = true;
         try {
-          const { graded, next } = await rt.submitAnswer({ question: current.text, answer });
+          const { graded, next } = await rt.submitAnswer({ question: current, answer });
           $("scoreLine").textContent = graded.score + " / 5";
           $("scoreLine").className = "score " + (graded.score >= 3 ? "good" : "bad");
           $("verdict").textContent = graded.verdict;

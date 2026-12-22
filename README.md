@@ -5,6 +5,7 @@ notes, and a small network of agents runs an oral exam (a viva) in the browser, 
 time, marking each answer and aiming the next question at the concept the student was weakest on.
 
 Live site: https://misterram143s.github.io/viva-coach-agent/
+Demo video (51s, silent screen recording with captions): https://misterram143s.github.io/viva-coach-agent/demo/viva-coach-demo.mp4
 
 ## Why this exists
 

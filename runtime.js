@@ -18,7 +18,10 @@ export class VivaRuntime {
     this.network = null;
     this.agents = new Map();
     this.registry = createActionRegistry({
-      onActionExecuted: (name, args, result) => this.trace("action", `${name}(${shortArgs(args)})`, result)
+      onActionExecuted: (record) =>
+        this.trace("action", `${record.actionName || record.action}(${shortArgs(record.arguments)})`, record.result),
+      onActionError: (record) =>
+        this.trace("action", `${record.actionName || record.action} FAILED`, record.error)
     });
     SiteActions.registerActions(this.registry);
     this.traceLog = [];

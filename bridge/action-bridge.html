@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Viva Coach - action bridge</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "open-agentic-web": "https://esm.sh/open-agentic-web@1.2.0",
+          "open-agentic-web/": "https://esm.sh/open-agentic-web@1.2.0/"
+        }
+      }
+    </script>
+    <script type="module">
+      import { createActionRegistry, setupActionBridge } from "open-agentic-web";
+      import { SiteActions } from "../site-actions.js";
+
+      const registry = createActionRegistry();
+      SiteActions.registerActions(registry);
+
+      // Fail closed: only the origins listed in agent-manifest.json peer_policy may call in.
+      const manifest = await fetch("../agent-manifest.json", { cache: "no-store" }).then((r) => r.json());
+      const allowedOrigins = manifest?.peer_policy?.allowed_origins || [];
+
+      setupActionBridge({
+        registry,
+        allowedOrigins,
+        onConfirm: async ({ action, arguments: args, origin }) => {
+          return window.confirm(
+            "[Viva Coach] " + origin + " wants to run '" + action + "'. Allow this?"
+          );
+        }
+      });
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 24px; max-width: 640px">
+    <h3>Viva Coach action bridge</h3>
+    <p>
+      This page exposes four read actions (<code>website_get_session</code>, <code>website_next_target</code>,
+      <code>website_summary</code>, <code>website_record_answer</code>) to agentic sites whose origin is listed in
+      <code>agent-manifest.json</code>. Everything else is rejected.
+    </p>
+  </body>
+</html>

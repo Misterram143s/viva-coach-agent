@@ -1,0 +1,34 @@
+{
+  "specification": "https://cognizant-ai-labs.github.io/agentic-web/specs/mvp-v0.3.json",
+  "name": "viva_coach",
+  "version": "1.0.0",
+  "description": "Viva Coach: an agent network that plays a college viva examiner. It asks one question at a time, grades the answer, tracks the concept behind each question, and aims the next question at the student's weakest concept.",
+  "networks": [
+    {
+      "name": "viva_coach_network",
+      "hocon": "./viva_coach.network.json",
+      "front_man": "viva_front"
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "default_model": "alibaba/qwen3.8-flash"
+  },
+  "actions": {
+    "agentTools": [
+      "website_start_session",
+      "website_get_session",
+      "website_record_answer",
+      "website_next_target",
+      "website_summary"
+    ]
+  },
+  "peer_policy": {
+    "mode": "open",
+    "allowed_origins": [
+      "https://misterram143s.github.io",
+      "https://cognizant-agenticweb.devpost.com",
+      "https://worldwideagenticweb.org"
+    ]
+  }
+}

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Viva Coach - an agent network that plays your examiner</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "open-agentic-web": "https://esm.sh/open-agentic-web@1.2.0",
+          "open-agentic-web/": "https://esm.sh/open-agentic-web@1.2.0/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --ink: #12161c;
+        --muted: #5b6472;
+        --line: #e2e6ec;
+        --paper: #ffffff;
+        --wash: #f5f7fa;
+        --accent: #1f6feb;
+        --good: #177245;
+        --bad: #a4243b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--ink);
+        background: var(--wash);
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        padding: 18px 20px;
+      }
+      .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+      header .wrap { padding-bottom: 0; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      .sub { color: var(--muted); font-size: 14px; margin: 0; }
+      .grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 22px; }
+      @media (min-width: 820px) { .grid { grid-template-columns: 1.35fr 1fr; } }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 12px; }
+      label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+      input[type="text"], textarea, select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+        color: var(--ink);
+      }
+      textarea { resize: vertical; min-height: 84px; }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        margin-top: 12px;
+      }
+      button.secondary { background: #fff; color: var(--accent); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .qbox { font-size: 18px; line-height: 1.45; margin: 6px 0 4px; }
+      .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #2a3f9d; margin-right: 6px; }
+      .score { font-size: 28px; font-weight: 700; }
+      .good { color: var(--good); }
+      .bad { color: var(--bad); }
+      .muted { color: var(--muted); font-size: 14px; }
+      .trace { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f141b; color: #d7e0ea; border-radius: 10px; padding: 12px; max-height: 300px; overflow: auto; }
+      .trace div { white-space: pre-wrap; word-break: break-word; }
+      .trace .who { color: #7fd1a8; }
+      ul.concepts { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+      details summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+      .hidden { display: none; }
+      footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>Viva Coach</h1>
+        <p class="sub">An agent network that plays your examiner. One question at a time, marked out of five, and the next question goes at whatever you were weakest on.</p>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="grid">
+        <section class="card" id="left">
+          <h2 id="stepLabel">Start a viva</h2>
+
+          <div id="startPane">
+            <label for="topic">Topic</label>
+            <input id="topic" type="text" placeholder="e.g. database indexing, or operating systems paging" />
+            <label for="notes">Your notes (optional, but questions stay inside them)</label>
+            <textarea id="notes" placeholder="Paste the notes or syllabus lines you are revising from."></textarea>
+            <div class="row">
+              <button id="startBtn">Start the viva</button>
+            </div>
+            <p class="muted" id="startHint">No key needed. The examiner and the grader run in your browser.</p>
+          </div>
+
+          <div id="askPane" class="hidden">
+            <div><span class="tag" id="conceptTag">concept</span><span class="tag" id="levelTag">level 2</span></div>
+            <p class="qbox" id="questionText"></p>
+            <label for="answer">Your answer, out loud then typed</label>
+            <textarea id="answer" placeholder="Say it first, then type what you said."></textarea>
+            <div class="row">
+              <button id="submitBtn">Submit answer</button>
+              <button id="summaryBtn" class="secondary">End and see summary</button>
+            </div>
+          </div>
+
+          <div id="gradePane" class="hidden">
+            <div class="score" id="scoreLine"></div>
+            <p id="verdict"></p>
+            <p class="muted" id="missingLine"></p>
+            <button id="nextBtn">Next question</button>
+          </div>
+
+          <div id="summaryPane" class="hidden">
+            <h2>Session summary</h2>
+            <div id="summaryBody"></div>
+            <button id="restartBtn" class="secondary">Start another viva</button>
+          </div>
+        </section>
+
+        <aside>
+          <section class="card">
+            <h2>Agent network</h2>
+            <ul class="concepts" id="agentList"></ul>
+            <p class="muted" style="margin-top: 12px">
+              Published as data, not code: <a href="./agent-manifest.json">agent-manifest.json</a> and
+              <a href="./viva_coach.network.json">viva_coach.network.json</a>. Any conforming runtime can load the same graph.
+            </p>
+            <p class="muted">Another agentic site can call this one through <a href="./bridge/action-bridge.html">the action bridge</a>.</p>
+          </section>
+
+          <section class="card" style="margin-top: 18px">
+            <h2>Trace</h2>
+            <div class="trace" id="trace"></div>
+          </section>
+
+          <section class="card" style="margin-top: 18px">
+            <details>
+              <summary>Use your own model key (optional)</summary>
+              <label for="provider">Provider</label>
+              <select id="provider">
+                <option value="none">None - keyless examiner</option>
+                <option value="openai">OpenAI-compatible (Otari, OpenRouter, Ollama)</option>
+                <option value="gemini">Google Gemini</option>
+              </select>
+              <label for="baseUrl">Base URL (OpenAI-compatible only)</label>
+              <input id="baseUrl" type="text" placeholder="https://api.otari.ai/api/v1" />
+              <label for="model">Model</label>
+              <input id="model" type="text" placeholder="leave blank for the site default" />
+              <label for="apiKey">Key (kept in this tab only, never sent anywhere but your provider)</label>
+              <input id="apiKey" type="password" autocomplete="off" />
+              <p class="muted">With a key the agents follow their published instructions and call the same site actions. Without one, a rule-based examiner runs so the site still works.</p>
+            </details>
+          </section>
+        </aside>
+      </div>
+
+      <footer>
+        Built for the Open Agentic Web Challenge. Everything is client side: no server, no account, no analytics. Session state lives in this browser's local storage and nowhere else.
+      </footer>
+    </div>
+
+    <script type="module">
+      import { VivaRuntime } from "./runtime.js";
+
+      const $ = (id) => document.getElementById(id);
+      const rt = new VivaRuntime();
+      let current = null;
+
+      rt.onTrace = (entry) => {
+        const el = document.createElement("div");
+        el.innerHTML = `<span class="who">${entry.agent}</span> ${escapeHtml(entry.label)}${entry.detail ? " - " + escapeHtml(entry.detail) : ""}`;
+        $("trace").appendChild(el);
+        $("trace").scrollTop = $("trace").scrollHeight;
+      };
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      }
+
+      function show(pane) {
+        for (const id of ["startPane", "askPane", "gradePane", "summaryPane"]) {
+          $(id).classList.toggle("hidden", id !== pane);
+        }
+      }
+
+      async function boot() {
+        try {
+          await rt.load();
+          $("agentList").innerHTML = rt.agentList.map((a) => `<li><strong>${escapeHtml(a.name)}</strong> - ${escapeHtml(a.role)}</li>`).join("");
+        } catch (err) {
+          $("startHint").textContent = "Could not load the agent network: " + err.message;
+        }
+      }
+
+      $("startBtn").addEventListener("click", async () => {
+        const topic = $("topic").value.trim();
+        if (!topic) {
+          $("topic").focus();
+          return;
+        }
+        $("startBtn").disabled = true;
+        try {
+          const { question } = await rt.startSession({ topic, notes: $("notes").value });
+          current = question;
+          renderQuestion(question);
+        } catch (err) {
+          $("startHint").textContent = "Start failed: " + err.message;
+          $("startBtn").disabled = false;
+        }
+      });
+
+      function renderQuestion(q) {
+        current = q;
+        $("conceptTag").textContent = q.concept;
+        $("levelTag").textContent = "level " + q.level;
+        $("questionText").textContent = q.text;
+        $("answer").value = "";
+        $("stepLabel").textContent = "Question";
+        show("askPane");
+        $("answer").focus();
+      }
+
+      $("submitBtn").addEventListener("click", async () => {
+        const answer = $("answer").value.trim();
+        if (!answer) {
+          $("answer").focus();
+          return;
+        }
+        $("submitBtn").disabled = true;
+        try {
+          const { graded, next } = await rt.submitAnswer({ question: current.text, answer });
+          $("scoreLine").textContent = graded.score + " / 5";
+          $("scoreLine").className = "score " + (graded.score >= 3 ? "good" : "bad");
+          $("verdict").textContent = graded.verdict;
+          $("missingLine").textContent = graded.missing?.length ? "Not mentioned: " + graded.missing.join(", ") : "";
+          current = next;
+          $("stepLabel").textContent = "Marked";
+          show("gradePane");
+        } finally {
+          $("submitBtn").disabled = false;
+        }
+      });
+
+      $("nextBtn").addEventListener("click", () => {
+        renderQuestion(current);
+      });
+
+      $("summaryBtn").addEventListener("click", async () => {
+        const s = await rt.summary();
+        if (!s?.ok) {
+          $("summaryBody").textContent = "Nothing answered yet.";
+        } else {
+          const rows = [];
+          rows.push(`<p><strong>${s.questions}</strong> questions answered, average <strong>${s.average ?? "-"}</strong> out of 5.</p>`);
+          if (s.weakest.length) rows.push(`<p>Weakest: ${s.weakest.map((r) => `${escapeHtml(r.concept)} (${r.average})`).join(", ")}</p>`);
+          if (s.solid.length) rows.push(`<p>Solid: ${s.solid.map((r) => `${escapeHtml(r.concept)} (${r.average})`).join(", ")}</p>`);
+          if (s.untouched.length) rows.push(`<p class="muted">Never asked: ${s.untouched.map(escapeHtml).join(", ")}</p>`);
+          $("summaryBody").innerHTML = rows.join("");
+        }
+        $("stepLabel").textContent = "Summary";
+        show("summaryPane");
+      });
+
+      $("restartBtn").addEventListener("click", () => {
+        $("topic").value = "";
+        $("notes").value = "";
+        $("stepLabel").textContent = "Start a viva";
+        show("startPane");
+        $("startBtn").disabled = false;
+      });
+
+      boot();
+    </script>
+  </body>
+</html>
